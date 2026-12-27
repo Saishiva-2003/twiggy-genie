@@ -21,6 +21,17 @@
 
 Genie has no private route to the data for ordering. It is an ordinary MCP client, so any rule that protects Twiggy from an outside agent also protects it from Genie.
 
+## Trade-offs
+
+| Choice | What it gives | What it costs |
+|---|---|---|
+| Genie calls its own server over MCP | One set of rules for every agent | An extra local network hop per tool call |
+| Confirmation ids and a second yes | No order without a preview of that exact cart | One more message for large or over-budget orders |
+| Strict reading of allergens and diet | Missing or conflicting data never reaches the user | Some safe dishes are hidden |
+| No restaurant descriptions in MCP results | Injected text can't reach a model | Agents can't use harmless descriptions either |
+| A small free model | No cost, about 4 seconds per turn | Less reliable than a larger model: 38 of 40 |
+| One long-running server | Simple live updates and order simulator | Needs shared messaging before it can scale out |
+
 ## Decisions
 
 **One Postgres dialect everywhere.** Without `DATABASE_URL` the app uses PGlite, which is Postgres compiled to WebAssembly. Nothing to install, same SQL. The tests run on both.
@@ -85,6 +96,22 @@ The first full run on the official intents, with `gemini-3.5-flash-lite`, scored
 - **An eval that was too strict** (intents 15, 20 and 29). It failed Genie for not ordering, without checking whether the city sells that dish. It now checks the catalogue, and still fails Genie if the dish was available.
 
 ## Data model
+
+```mermaid
+erDiagram
+  users ||--|| profiles : has
+  users ||--o{ tokens : has
+  users ||--o| carts : has
+  users ||--o{ orders : places
+  users ||--o{ confirmations : gets
+  users ||--o{ conversations : has
+  restaurants ||--o{ dishes : sells
+  carts ||--o{ cart_items : holds
+  dishes ||--o{ cart_items : "is in"
+  orders ||--|{ order_items : contains
+  orders ||--|{ order_events : logs
+  confirmations |o--o| orders : "is used for"
+```
 
 `users`, `profiles`, `tokens`, `restaurants`, `dishes`, `carts` (one per user, with chat limits), `cart_items`, `confirmations`, `orders`, `order_items` (name and price copied at order time), `order_events`, `conversations`. Money is stored in integer paise.
 

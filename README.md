@@ -8,6 +8,25 @@ Order food by talking. This repo has three pieces that share one codebase:
 
 How it works and why: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Try it live
+
+| What | Where |
+|---|---|
+| Web app | https://twiggy-genie-xv2x.onrender.com |
+| MCP endpoint | `https://twiggy-genie-xv2x.onrender.com/mcp` |
+| Test token | `POST https://twiggy-genie-xv2x.onrender.com/api/eval/token` |
+
+It runs on a free plan, so the first request after a quiet spell can take up to a minute.
+
+### Test login
+
+| Email | Password | Profile |
+|---|---|---|
+| `demo@example.com` | `twiggy-demo-2026` | Vegetarian, peanut allergy, Bengaluru, ₹500 budget |
+
+This is a public demo account on the live site, with no real data in it. You can also sign up with any email; nothing is sent to it.
+For MCP tests, no login is needed: get a token as shown in [Connect an MCP client](#connect-an-mcp-client).
+
 ## Run it
 
 You need Node 22 or newer. No database or API key is needed to start.
@@ -156,17 +175,34 @@ Now a number above 20 is treated as part of the dish name, and a test covers it.
 Any Docker host works too. The server is one long-running process, so serverless platforms such as Vercel don't suit it.
 Voice input needs HTTPS (or localhost) and a browser with speech recognition, such as Chrome.
 
-## Checklist
+## Feature status
 
-| Item | Where |
-|---|---|
-| M1 Auth and profile | `server/src/services/auth.ts` |
-| M2 Commerce API | `server/src/services/catalogue.ts`, `orders.ts` |
-| M3 MCP server | `server/src/mcp/server.ts` |
-| M4 Genie | `server/src/genie/` |
-| M5 Guardrails in code | `server/src/domain/safety.ts`, `services/orders.ts`, `genie/toolbox.ts` |
-| M6 Evals | `scripts/eval.ts` |
-| G1 Streaming and tool trace | `web/src/Home.tsx` |
-| G2 "My usual" | `server/src/services/memory.ts` |
-| G3 Live tracking (SSE) | `GET /api/events` |
-| Bonus | Voice in and out, Hinglish, group orders by link, time-of-day suggestions |
+| Feature | Status | Where |
+|---|---|---|
+| M1 Auth and profile | Done | `server/src/services/auth.ts` |
+| M2 Commerce API and order simulator | Done | `server/src/services/catalogue.ts`, `orders.ts` |
+| M3 MCP server, 8 tools | Done. Tested with MCP Inspector and the official SDK client. Not tested in Claude Desktop or Cursor | `server/src/mcp/server.ts` |
+| M4 Genie agent | Done | `server/src/genie/` |
+| M5 Guardrails in code | Done | `server/src/domain/safety.ts`, `services/orders.ts`, `genie/toolbox.ts` |
+| M6 Evals | Done: all 40 official intents, 38 passed | `scripts/eval.ts` |
+| G1 Streaming and tool trace | Done | `web/src/Home.tsx` |
+| G2 "My usual" from past orders | Done | `server/src/services/memory.ts` |
+| G3 Live order tracking (SSE) | Done | `GET /api/events` |
+| Bonus: Hinglish | Done | `server/src/genie/understand.ts` |
+| Bonus: group orders by shared link | Done | `server/src/services/group.ts` |
+| Bonus: suggestions by time of day | Done. Weather is not used | `server/src/services/memory.ts` |
+| Bonus: voice in and out | Built, not tested on a real microphone | `web/src/speech.ts` |
+
+## AI usage log
+
+This project was built with an AI assistant, Claude.
+
+| Area | What the AI did | What I did |
+|---|---|---|
+| Design and code | Proposed the architecture and wrote the code, tests and docs | Gave the brief and the requirements, and ran the project locally |
+| Dataset | Wrote the importer | Loaded the official dataset and checked the column mapping |
+| MCP testing | Gave the steps | Ran the tools by hand in MCP Inspector, including a fake confirmation id and an over-budget order |
+| Evals | Wrote the runner, read the transcripts, and suggested and wrote the fixes | Ran all 40 intents twice against Gemini (35, then 38 passed) |
+| Deployment | Wrote the Dockerfile and `render.yaml`, and fixed a crash on dropped database connections | Set up GitHub, Neon and Render, and tested the live site |
+
+At run time, Genie uses `gemini-3.5-flash-lite`. The MCP server uses no AI model.
