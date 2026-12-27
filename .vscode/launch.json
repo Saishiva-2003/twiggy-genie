@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Debug server", "type": "node", "request": "launch", "runtimeArgs": ["--import", "tsx"], "program": "${workspaceFolder}/server/src/index.ts", "console": "integratedTerminal", "skipFiles": ["<node_internals>/**"] },
+    { "name": "Debug evals", "type": "node", "request": "launch", "runtimeArgs": ["--import", "tsx"], "program": "${workspaceFolder}/scripts/eval.ts", "args": ["--no-readme"], "console": "integratedTerminal" }
+  ]
+}
