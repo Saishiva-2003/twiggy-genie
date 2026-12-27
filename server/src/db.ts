@@ -23,7 +23,7 @@ export async function openDb(opts: { url?: string; dir?: string; memory?: boolea
 }
 
 async function openPostgres(url: string): Promise<Db> {
-  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 15_000, keepAlive: true });
   pool.on('error', (err) => console.error('[db] idle client error', err.message));
   await pool.query(SCHEMA);
   return {
@@ -31,6 +31,11 @@ async function openPostgres(url: string): Promise<Db> {
     query: async (sql, params) => (await pool.query(sql, params)).rows as any,
     async tx(fn) {
       const client = await pool.connect();
+      // While a client is checked out the pool stops listening for its errors. Without this listener, a
+      // connection dropped between two queries (a database restart, a network blip) would crash the process.
+      let broken: Error | undefined;
+      const onError = (err: Error) => { broken = err; };
+      client.on('error', onError);
       try {
         await client.query('BEGIN');
         const out = await fn({ query: async (sql, params) => (await client.query(sql, params)).rows as any });
@@ -40,7 +45,8 @@ async function openPostgres(url: string): Promise<Db> {
         await client.query('ROLLBACK').catch(() => {});
         throw err;
       } finally {
-        client.release();
+        client.off('error', onError);
+        client.release(broken);
       }
     },
     close: () => pool.end(),

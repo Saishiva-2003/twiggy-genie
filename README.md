@@ -132,7 +132,7 @@ The planner was tuned by hand, so its score says little about new requests. The 
 | Tool calls per task | 2.9 |
 | Latency per turn | 3863 ms average, 8783 ms p95 |
 | Tokens per task | 11082 |
-| Total cost | not set (LLM_INPUT_COST_PER_M) |
+| Total cost | $0 on the Gemini free tier (about 443,000 tokens) |
 
 Failures:
 
